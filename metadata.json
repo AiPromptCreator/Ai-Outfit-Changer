@@ -1,0 +1,5 @@
+{
+  "name": "AI Outfit Changer v2",
+  "description": "An interactive fashion application that allows users to virtually try on different clothing items. Select a model, choose an article of clothing, and let the AI generate a new look in seconds.",
+  "requestFramePermissions": []
+}
