@@ -13,17 +13,22 @@ interface ImageEditorModalProps {
 const ASPECT_RATIO = 3 / 4;
 const MIN_DIMENSION = 150;
 
+// Fix: Correctly apply crop and rotation to the image.
+// The previous implementation was flawed as it didn't correctly map
+// crop coordinates to the rotated canvas. This new version uses
+// context transformations to achieve the correct result.
 async function getEditedCanvas(
   image: HTMLImageElement,
   crop: Crop,
-  rotation: number
+  rotation = 0
 ): Promise<HTMLCanvasElement | null> {
-    if (!crop.width || !crop.height) {
-        return null;
-    }
+  if (!crop.width || !crop.height) {
+    return null;
+  }
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
+
   if (!ctx) {
     return null;
   }
@@ -31,37 +36,29 @@ async function getEditedCanvas(
   const scaleX = image.naturalWidth / image.width;
   const scaleY = image.naturalHeight / image.height;
   
-  const rotated = rotation % 180 !== 0;
-  const originalWidth = image.naturalWidth;
-  const originalHeight = image.naturalHeight;
-
-  canvas.width = rotated ? originalHeight : originalWidth;
-  canvas.height = rotated ? originalWidth : originalHeight;
-  
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
-  ctx.drawImage(
-    image,
-    -originalWidth / 2,
-    -originalHeight / 2
-  );
-  
-  const cropCanvas = document.createElement('canvas');
-  const cropCtx = cropCanvas.getContext('2d');
-  if (!cropCtx) return null;
-
-  const cropX = crop.x * scaleX;
-  const cropY = crop.y * scaleY;
   const cropWidth = crop.width * scaleX;
   const cropHeight = crop.height * scaleY;
 
-  cropCanvas.width = cropWidth;
-  cropCanvas.height = cropHeight;
+  const rotRad = (rotation * Math.PI) / 180;
+  
+  // Calculate the bounding box of the rotated crop area to size the canvas correctly.
+  const bBoxWidth = Math.abs(cropWidth * Math.cos(rotRad)) + Math.abs(cropHeight * Math.sin(rotRad));
+  const bBoxHeight = Math.abs(cropWidth * Math.sin(rotRad)) + Math.abs(cropHeight * Math.cos(rotRad));
 
-  cropCtx.drawImage(
-    canvas,
-    cropX,
-    cropY,
+  canvas.width = bBoxWidth;
+  canvas.height = bBoxHeight;
+
+  // Translate the canvas origin to the center for rotation.
+  ctx.translate(bBoxWidth / 2, bBoxHeight / 2);
+  ctx.rotate(rotRad);
+  // Translate back to the top-left of the un-rotated crop area.
+  ctx.translate(-cropWidth / 2, -cropHeight / 2);
+
+  // Draw the relevant part of the source image onto the canvas.
+  ctx.drawImage(
+    image,
+    crop.x * scaleX,
+    crop.y * scaleY,
     cropWidth,
     cropHeight,
     0,
@@ -70,7 +67,7 @@ async function getEditedCanvas(
     cropHeight
   );
 
-  return cropCanvas;
+  return canvas;
 }
 
 export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ isOpen, imageSrc, onClose, onConfirm }) => {

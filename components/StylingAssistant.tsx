@@ -1,4 +1,3 @@
-
 import React, { useMemo } from 'react';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { SpinnerIcon } from './icons/SpinnerIcon';
