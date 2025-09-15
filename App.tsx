@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ModelView } from './components/ModelView';
@@ -114,7 +115,8 @@ function App() {
             prompt += ` Keep the original background.`;
         }
         
-        const { imageB64 } = await changeOutfit(modelImageB64, clothingImageB64, prompt, backgroundImageB64);
+        // Fix: Use the text part of the response for more specific error messages.
+        const { imageB64, text } = await changeOutfit(modelImageB64, clothingImageB64, prompt, backgroundImageB64);
         
         if (imageB64) {
             const newSrc = `data:image/png;base64,${imageB64}`;
@@ -122,7 +124,7 @@ function App() {
             setLastGeneratedOutfit(newSrc);
             setIsOutfitGenerated(true);
         } else {
-            setError("Failed to generate the outfit. The model may have refused the request. Please try a different item or model.");
+            setError(text || "Failed to generate the outfit. The model may have refused the request. Please try a different item or model.");
             setSelectedClothing(null); // Deselect on failure
         }
 
@@ -145,14 +147,15 @@ function App() {
         const modelImageB64 = await imageToB64(lastGeneratedOutfit);
         const prompt = "Generate a creative variation of this outfit. Change the style, color, or add accessories. Be imaginative.";
 
-        const { imageB64 } = await generateVariation(modelImageB64, prompt);
+        // Fix: Use the text part of the response for more specific error messages.
+        const { imageB64, text } = await generateVariation(modelImageB64, prompt);
 
         if (imageB64) {
             const newSrc = `data:image/png;base64,${imageB64}`;
             setCurrentModel(prev => ({ ...prev, src: newSrc }));
             setLastGeneratedOutfit(newSrc);
         } else {
-            setError("Failed to generate a variation. Please try again.");
+            setError(text || "Failed to generate a variation. Please try again.");
         }
     } catch (e: any) {
         setError(e.message || 'An unexpected error occurred during variation generation.');

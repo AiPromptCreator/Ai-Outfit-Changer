@@ -1,3 +1,4 @@
+
 import React, { useMemo } from 'react';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { SpinnerIcon } from './icons/SpinnerIcon';
@@ -23,14 +24,16 @@ export const StylingAssistant: React.FC<StylingAssistantProps> = ({
   isLoading,
   isActionable,
 }) => {
-  const formattedTips = useMemo(() => {
-    if (!tips) return null;
-    const listItems = tips
-      .split('* ')
-      .filter(item => item.trim() !== '')
-      .map(item => `<li class="mb-2">${item.trim()}</li>`)
-      .join('');
-    return { __html: `<ul class="list-none pl-1 space-y-1">${listItems}</ul>` };
+  // Fix: Safely parse tips instead of using dangerouslySetInnerHTML to prevent XSS.
+  // This is also more robust to variations in model output.
+  const parsedTips = useMemo(() => {
+    if (!tips) return [];
+    return tips
+      .split('\n')
+      .map(tip => tip.trim())
+      .filter(tip => tip.startsWith('*'))
+      .map(tip => tip.substring(1).trim())
+      .filter(tip => tip.length > 0);
   }, [tips]);
 
   return (
@@ -62,7 +65,7 @@ export const StylingAssistant: React.FC<StylingAssistantProps> = ({
         </div>
       )}
 
-      {tips && !isLoading && formattedTips && (
+      {tips && !isLoading && parsedTips.length > 0 && (
         <div className="bg-indigo-50 p-3 rounded-lg relative">
             <button 
               onClick={onClearTips}
@@ -72,10 +75,11 @@ export const StylingAssistant: React.FC<StylingAssistantProps> = ({
             >
                 <XIcon />
             </button>
-            <div
-                className="prose prose-sm text-gray-700"
-                dangerouslySetInnerHTML={formattedTips}
-            />
+            <ul className="list-none pl-1 space-y-2 text-sm text-gray-700">
+              {parsedTips.map((tip, index) => (
+                <li key={index}>{tip}</li>
+              ))}
+            </ul>
         </div>
       )}
     </div>
